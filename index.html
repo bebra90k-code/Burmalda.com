@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тайный Санта</title>
+<style>
+body{margin:0;background:#fbf6f0;color:#2a2320;font:16px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:19px;margin:0 0 10px}
+.sub{color:#7a6d66;margin:0 0 20px}
+.card{background:#fff;border:1px solid #eadfd5;border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:block;font-weight:600;margin:10px 0 6px}
+input,textarea{width:100%;box-sizing:border-box;padding:12px;border:1px solid #eadfd5;border-radius:10px;font:inherit}
+textarea{min-height:110px}
+button{margin-top:12px;padding:12px;border:0;border-radius:10px;background:#c2362b;color:#fff;font:inherit;font-weight:600;width:100%;cursor:pointer}
+button.sec{background:#fff;color:#c2362b;border:1px solid #eadfd5}
+.grp{text-align:left;background:#fbf6f0;color:#2a2320;font-weight:500;margin-top:8px}
+.msg{margin-top:12px;color:#7a6d66}.err{color:#c2362b}
+.who{font-size:26px;font-weight:700;margin:4px 0 12px}
+a{color:#c2362b;word-break:break-all}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>🎁 Тайный Санта</h1>
+<p class="sub" id="status">Загрузка…</p>
+
+<div id="home" hidden>
+  <div class="card"><h2>Группы</h2><div id="groupList"></div></div>
+  <div class="card"><h2>Создать группу</h2>
+    <label for="gn">Название (например, 7б)</label><input id="gn" autocomplete="off">
+    <label for="gc">Сколько человек в группе</label><input id="gc" type="number" min="2" max="500" value="20">
+    <button id="gcreate">Создать группу</button><div class="msg" id="gmsg"></div>
+  </div>
+</div>
+
+<div id="group" hidden>
+  <button class="sec" id="back" style="width:auto;margin:0 0 12px">← Все группы</button>
+  <div class="card">
+    <h2 id="gTitle"></h2>
+    <label for="nm">Твои имя и фамилия</label><input id="nm" autocomplete="off" placeholder="Анна Иванова">
+    <label for="ws">Желанные подарки (по одному на строку, можно ссылки)</label>
+    <textarea id="ws" placeholder="https://example.com/gift&#10;Набор для рисования"></textarea>
+    <button id="reg">Зарегистрироваться / обновить желания</button>
+    <button class="sec" id="reveal">Узнать, кому я дарю</button>
+    <div id="out"></div>
+  </div>
+</div>
+</main>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,doc,onSnapshot,getDoc,setDoc,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  / Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyBBkNFYjzNkfxs9xUyqyoSbQXBvE4OD3WA",
+  authDomain: "bebra-s-burmalda.firebaseapp.com",
+  projectId: "bebra-s-burmalda",
+  storageBucket: "bebra-s-burmalda.firebasestorage.app",
+  messagingSenderId: "846061182257",
+  appId: "1:846061182257:web:19190f746392f0d60c6410"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+};
+const db = getFirestore(initializeApp(firebaseConfig));
+
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
+const norm=s=>s.toLowerCase().replace(/ё/g,'е').split(/\s+/).filter(Boolean).sort().join(' ');
+const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);};
+const mid=(g,k)=>g+'_'+fnv(k)+fnv([...k].reverse().join(''));
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;};
+
+let groups=[];
+const cur=()=>groups.find(g=>g.id===location.hash.slice(1));
+const label=g=>${g.name} — ${g.count}/${g.capacity} зарегистрировано;
+
+function render(){
+  $('status').textContent='Регистрируйся, добавь желанные подарки и узнай, кому дарить.';
+  const g=cur();
+  $('home').hidden=!!g;$('group').hidden=!g;
+  const list=$('groupList');list.textContent='';
+  if(!groups.length)list.appendChild(el('div','msg','Групп пока нет — создай первую.'));
+  [...groups].sort((a,b)=>a.name.localeCompare(b.name,'ru')).forEach(x=>{
+    const b=el('button','grp',label(x));b.onclick=()=>{location.hash=x.id;};list.appendChild(b);
+  });
+  if(g)$('gTitle').textContent=label(g);
+}
+addEventListener('hashchange',()=>{$('out').textContent='';render();});
+$('back').onclick=()=>{history.replaceState(null,'',location.pathname);$('out').textContent='';render();};
+
+onSnapshot(collection(db,'groups'),
+  s=>{groups=s.docs.map(d=>({id:d.id,...d.data()}));render();},
+  ()=>{$('status').textContent='Ошибка загрузки. Проверь настройки Firebase и правила.';$('status').className='sub err';});
+
+$('gcreate').onclick=async()=>{
+  const m=$('gmsg');m.className='msg';
+  const name=$('gn').value.trim().replace(/\s+/g,' '),cap=parseInt($('gc').value,10);
+  if(!name){m.className='msg err';m.textContent='Введи название группы.';return;}
+  if(!(cap>=2&&cap<=500)){m.className='msg err';m.textContent='Размер группы — от 2 до 500.';return;}
+  if(groups.some(g=>norm(g.name)===norm(name))){m.className='msg err';m.textContent='Группа с таким названием уже есть.';return;}
+  const id='g'+Math.random().toString(36).slice(2,8);
+  try{
+    await setDoc(doc(db,'groups',id),{name,capacity:cap,count:0,ids:[],taken:[],assigned:[],createdAt:Date.now()});
+    $('gn').value='';location.hash=id;
+  }catch(e){m.className='msg err';m.textContent='Не удалось создать группу.';}
+};
+
+function say(t,err){const o=$('out');o.textContent='';o.appendChild(el('div','msg'+(err?' err':''),t));}
+function nameKey(){
+  const n=$('nm').value.trim().replace(/\s+/g,' ');
+  if(n.split(' ').length<2){say('Введи имя и фамилию.',true);return null;}
+  return {name:n,key:norm(n)};
+}
+
+$('reg').onclick=async()=>{
+  const g=cur(),n=nameKey();if(!g||!n)return;
+  const wishes=$('ws').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,30);
+  say('Сохраняю…');
+  try{
+    const gref=doc(db,'groups',g.id),mref=doc(db,'members',mid(g.id,n.key));
+    const r=await runTransaction(db,async tx=>{
+      const gs=await tx.get(gref),ms=await tx.get(mref);
+      if(ms.exists()){tx.update(mref,{wishes,name:n.name});return 'upd';}
+      const gd=gs.data();
+      if(gd.count>=gd.capacity)return 'full';
+      tx.set(mref,{groupId:g.id,name:n.name,key:n.key,wishes,target:null});
+      tx.update(gref,{count:gd.count+1,ids:[...gd.ids,mref.id]});
+      return 'new';
+    });
+    if(r==='full')say('Группа уже заполнена.',true);
+    else if(r==='upd')say('Ты уже зарегистрирован(а) — желания обновлены.');
+    else say('Готово, ты зарегистрирован(а)! Теперь можно узнать, кому дарить.');
+  }catch(e){say('Не удалось сохранить, попробуй ещё раз.',true);}
+};
+
+function show(m){
+  const o=$('out');o.textContent='';
+  o.appendChild(el('div','msg','Ты даришь подарок:'));
+  o.appendChild(el('div','who',m.name));
+  const w=m.wishes||[];
+  if(!w.length){o.appendChild(el('div','msg','Желаний пока нет.'));return;}
+  o.appendChild(el('div',null,'Желанные подарки:'));
+  const ul=el('ul');
+  w.forEach(t=>{
+    const li=el('li');
+    if(/^https:\/\/\S+$/i.test(t)){const a=el('a',null,t);a.href=t;a.target='_blank';a.rel='noopener noreferrer';li.appendChild(a);}
+    else li.textContent=t;
+    ul.appendChild(li);
+  });
+  o.appendChild(ul);
+}
+
+$('reveal').onclick=async()=>{
+  const g=cur(),n=nameKey();if(!g||!n)return;
+  say('Ищем…');
+  try{
+    const gref=doc(db,'groups',g.id),mref=doc(db,'members',mid(g.id,n.key));
+    const r=await runTransaction(db,async tx=>{
+      const gs=await tx.get(gref),ms=await tx.get(mref);
+      if(!ms.exists())return {s:'noreg'};
+      if(ms.data().target)return {s:'ok',t:ms.data().target};
+      const gd=gs.data(),me=mref.id;
+      if(gd.ids.length<2)return {s:'alone'};
+      const taken=new Set(gd.taken),assigned=new Set(gd.assigned);
+      const R=gd.ids.filter(x=>!taken.has(x)),G=gd.ids.filter(x=>!assigned.has(x));
+      const cands=R.filter(c=>{
+        if(c===me)return false;
+        const G2=G.filter(x=>x!==me),R2=R.filter(x=>x!==c);
+        return !(G2.length===1&&R2.length===1&&G2[0]===R2[0]);
+      });
+      if(!cands.length)return {s:'wait'};
+      const pick=cands[rnd(cands.length)];
+      tx.update(mref,{target:pick});
+      tx.update(gref,{taken:[...gd.taken,pick],assigned:[...gd.assigned,me]});
+[25.11.2026 22:52] Макар Ш: return {s:'ok',t:pick};
+    });
+    if(r.s==='noreg')say('Сначала зарегистрируйся.',true);
+    else if(r.s==='alone')say('Кроме вас пока никто не зарегистрировался. Зайдите на сайт позже.');
+    else if(r.s==='wait')say('Пока нет свободных участников. Зайдите позже, когда зарегистрируются другие.');
+    else show((await getDoc(doc(db,'members',r.t))).data());
+  }catch(e){say('Не удалось, попробуй ещё раз.',true);}
+};
+</script>
+</body>
+</html>
