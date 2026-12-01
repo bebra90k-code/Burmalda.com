@@ -1,4 +1,4 @@
-<!doctype html>
+[30.11.2026 8:42] Макар Ш: <!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -54,23 +54,12 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getFirestore,collection,doc,onSnapshot,getDoc,setDoc,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
-  / Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-const firebaseConfig = {
   apiKey: "AIzaSyBBkNFYjzNkfxs9xUyqyoSbQXBvE4OD3WA",
   authDomain: "bebra-s-burmalda.firebaseapp.com",
   projectId: "bebra-s-burmalda",
   storageBucket: "bebra-s-burmalda.firebasestorage.app",
   messagingSenderId: "846061182257",
   appId: "1:846061182257:web:19190f746392f0d60c6410"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
 };
 const db = getFirestore(initializeApp(firebaseConfig));
 
@@ -177,13 +166,13 @@ $('reveal').onclick=async()=>{
       const cands=R.filter(c=>{
         if(c===me)return false;
         const G2=G.filter(x=>x!==me),R2=R.filter(x=>x!==c);
-        return !(G2.length===1&&R2.length===1&&G2[0]===R2[0]);
+[30.11.2026 8:42] Макар Ш: return !(G2.length===1&&R2.length===1&&G2[0]===R2[0]);
       });
       if(!cands.length)return {s:'wait'};
       const pick=cands[rnd(cands.length)];
       tx.update(mref,{target:pick});
       tx.update(gref,{taken:[...gd.taken,pick],assigned:[...gd.assigned,me]});
-[25.11.2026 22:52] Макар Ш: return {s:'ok',t:pick};
+      return {s:'ok',t:pick};
     });
     if(r.s==='noreg')say('Сначала зарегистрируйся.',true);
     else if(r.s==='alone')say('Кроме вас пока никто не зарегистрировался. Зайдите на сайт позже.');
