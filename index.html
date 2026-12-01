@@ -1,4 +1,4 @@
-[30.11.2026 8:42] Макар Ш: <!doctype html>
+<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -166,7 +166,7 @@ $('reveal').onclick=async()=>{
       const cands=R.filter(c=>{
         if(c===me)return false;
         const G2=G.filter(x=>x!==me),R2=R.filter(x=>x!==c);
-[30.11.2026 8:42] Макар Ш: return !(G2.length===1&&R2.length===1&&G2[0]===R2[0]);
+        return !(G2.length===1&&R2.length===1&&G2[0]===R2[0]);
       });
       if(!cands.length)return {s:'wait'};
       const pick=cands[rnd(cands.length)];
